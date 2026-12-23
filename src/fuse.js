@@ -34,8 +34,8 @@ const EISDIR = -21;
 const EROFS = -30;
 const ENOSYS = -38;
 
-const MODE_DIR = 0o040755;
-const MODE_FILE = 0o100644;
+const MODE_DIR = 0o040777;
+const MODE_FILE = 0o100666;
 
 // fd => { fsId, cachePath, writePath, tmpSub, remotePath, isNew }
 const fdMap = new Map();
@@ -314,7 +314,18 @@ const ops = {
   },
 
   truncate(p, size, cb) {
-    cb(ENOSYS);
+    for (const [, entry] of fdMap) {
+      if (entry.isNew && entry.remotePath === p && entry.writePath) {
+        try {
+          fs.truncateSync(entry.writePath, size);
+          return cb(0);
+        } catch (e) {
+          console.error('truncate error:', p, e.message);
+          return cb(EIO);
+        }
+      }
+    }
+    cb(0);
   },
 
   // メタデータ操作（TeraBox にはパーミッション概念がないので無視）
@@ -329,6 +340,22 @@ const ops = {
   utimensWithTimespec(p, atime, mtime, cb) {
     // touch 等の UTIME_NOW / UTIME_OMIT 対応 (現在時刻への更新要求を成功扱いにする)
     cb(0);
+  },
+
+  statfs(p, cb) {
+    cb(0, {
+      bsize: 4096,
+      frsize: 4096,
+      blocks: 1024 * 1024 * 256, // 約 1TB
+      bfree: 1024 * 1024 * 256,
+      bavail: 1024 * 1024 * 256,
+      files: 1000000,
+      ffree: 1000000,
+      favail: 1000000,
+      fsid: 1000000,
+      flag: 0,
+      namemax: 255
+    });
   }
 
 };
@@ -346,7 +373,7 @@ const ops = {
     debug: true,
     mkdir: true,
     timeout: 600000,
-    options: ['allow_other']
+    allowOther: true
   });
 
   fuse.mount(err => {
