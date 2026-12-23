@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "fuse-napi": "^2.3.1",
+    "terabox-upload-tool": "^1.4.1"
+  }
+}
