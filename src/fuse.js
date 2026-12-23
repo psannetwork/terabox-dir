@@ -345,7 +345,8 @@ const ops = {
   const fuse = new Fuse(MNT_DIR, ops, {
     debug: true,
     mkdir: true,
-    timeout: 600000
+    timeout: 600000,
+    options: ['allow_other']
   });
 
   fuse.mount(err => {
