@@ -326,10 +326,11 @@ const ops = {
     cb(0);
   },
 
-  utimens(p, atime, mtime, cb) {
-    // タイムスタンプ変更要求は無視して成功を返す（エラーメッセージ抑制のため）
+  utimensWithTimespec(p, atime, mtime, cb) {
+    // touch 等の UTIME_NOW / UTIME_OMIT 対応 (現在時刻への更新要求を成功扱いにする)
     cb(0);
   }
+
 };
 
 (async () => {
@@ -356,9 +357,12 @@ const ops = {
     console.log(`アンマウント: fusermount -u ${MNT_DIR}`);
   });
 
-  process.stdin.resume();
-
-  process.on('SIGINT', () => {
+const keepAlive = setInterval(() => {}, 1 << 30);
+  const cleanup = () => {
+    clearInterval(keepAlive);
     fuse.unmount(() => process.exit(0));
-  });
+    setTimeout(() => process.exit(0), 3000);
+  };
+  process.on('SIGINT', cleanup);
+  process.on('SIGTERM', cleanup);
 })();

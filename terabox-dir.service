@@ -1,12 +1,15 @@
 [Unit]
 Description=TeraBox FUSE Directory Mount
-After=network.target
+After=network-online.target
+Wants=network-online.target
 
 [Service]
 Type=simple
-User=%u
-WorkingDirectory=%h/terabox-dir
-ExecStart=/usr/bin/node src/fuse.js
+User=p
+WorkingDirectory=/home/p/App/terabox-dir
+EnvironmentFile=/home/p/App/terabox-dir/.env
+ExecStartPre=-/usr/bin/fusermount -uz /mnt/wsl/terabox
+ExecStart=/home/p/.nvm/versions/node/v26.13.0/bin/node /home/p/App/terabox-dir/src/fuse.js
 Restart=on-failure
 RestartSec=5s
 StandardOutput=journal
